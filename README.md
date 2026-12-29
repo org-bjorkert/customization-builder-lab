@@ -10,26 +10,32 @@ Cloud.
 1. Fork this repository.
 2. Add a secret `GH_PAT` to your fork (or to an organization you have access to):
    a classic token with the `repo` and `workflow` scopes, the same kind the Loop build uses. `workflow` is needed because the build workflow files are edited.
-3. Enable Actions in your fork and run **Customize LoopWorkspace** from the Actions tab.
+3. Open the Actions tab in your fork and enable workflows.
+4. First run: **Customize LoopWorkspace**.
+   - If you already have customizations, tick only `keep`. Otherwise tick the ones you want.
    - `target_repo`: empty means `<your builder fork owner>/LoopWorkspace`. Otherwise give another fork as `owner/name`.
    - `target_branch`: an existing branch to modify. Defaults to `main`. Empty means the fork's default branch.
-   - One box per customization. Tick the ones you want and the installed set is replaced with them.
-   - `keep`: tick to update the customizations already on the branch, for example after the fork or the patch catalog changed. The boxes below it are then ignored.
-   - All boxes empty: status only, nothing is written.
-4. Read the job summary. It lists what is available for the branch, what was applied, what was not and why, and the warnings and notes for the applied customizations.
-5. Build from that branch:
+   - All boxes empty: status only, nothing is written to your LoopWorkspace fork.
+5. After that: **My customizations**. This form is created by the first run, and what is installed is already ticked.
+   - Tick to add, untick to remove. The branch is made to match the boxes. Unticking every box removes all customizations.
+   - Run it without changing anything to get the latest patches, for example after Loop was updated.
+   - If GitHub refuses the run, the form is old. Reload the page and try again.
+6. Read the job summary. It lists what was applied, what was not and why, and the warnings and notes for the applied customizations.
+7. Build from that branch:
    - GitHub Actions: `build_loop_auto.yml` runs `git apply ./patches/* --allow-empty` in its "Customize Loop" step.
    - Xcode Cloud: `ci_scripts/ci_post_clone.sh` on the branch applies `patches/*.patch` before the build. The builder does not change it.
 
 A failed selection pushes nothing.
 
-The form is generated from `catalog.json` by `scripts/make_workflow.py`. Run it after changing the catalog; `--check` fails if the workflow is out of date.
+To see new customizations in the list, use **Sync fork** on your builder fork. The form My customizations is written again within a minute or so. Choose **Update branch** if GitHub asks. **Discard commits** removes the form until the next run, but not your customizations.
+
+To customize another repository or branch, run Customize LoopWorkspace with that `target_repo` and `target_branch`. My customizations is then for that branch.
 
 ## Moving from customizations in the build workflow
 
 If `build_loop.yml` or `build_loop_auto.yml` on the branch has the Loop and Learn commands (`CustomizationSelect.sh` with names, or `curl` of a patch from `loopandlearn/customization`), run once with only `keep` ticked. The customizations in those commands are installed as patches and the commands are removed, so nothing is applied twice.
 
-The run stops without changing anything if a customization is not available here, if a command is not recognized, or if the two workflow files list different customizations. The job summary says which line to look at. Ticking boxes is refused until the commands are moved.
+The run stops without changing anything if a customization is not available here, if a command is not recognized, or if the two workflow files list different customizations. The job summary says which line to look at. Ticking boxes in Customize LoopWorkspace is refused until the commands are moved.
 
 ## What the workflow changes on the branch
 
@@ -44,7 +50,7 @@ Other files in `patches/` are yours and are never changed. The trial applies the
 ## What the workflow reads from where
 
 - The builder code: `loopandlearn/customization-builder` at `main`, checked out at run time.
-- The form: the workflow file in your fork of the builder. GitHub reads it before the run starts, so each run first updates your fork, and a changed list shows the next time you open the form. If the update fails, the summary says so; use **Sync fork** on GitHub.
+- The forms: workflow files in your fork of the builder. GitHub reads them before a run starts. Each run first updates your fork, and a changed list shows the next time you open the form. If the update fails, the summary says so; use **Sync fork** on GitHub.
 - The patches: `loopandlearn/customization` at `main`, checked out at run time. Updating a patch upstream needs no change in your fork.
 - Your LoopWorkspace fork: `target_repo` at `target_branch`, with submodules.
 
@@ -60,10 +66,17 @@ Other files in `patches/` are yours and are never changed. The trial applies the
 - `xdrip_cgm` is not supported. It needs a submodule cloned after the patch is applied, which the patch folder does not do. Builds that need it must use the GitHub workflow, not this one.
 - Some customizations conflict with each other, for example `low_carb_limit` and `high_carb_limit`. The summary names the pair.
 - Patch files are copied verbatim from upstream. The builder checks that they apply in order, not what they change.
-- The form cannot remove the last customization. To remove all of them, delete `patches/lnl-*` and `lnl-customizations.json` from the branch.
 - The builder code from upstream runs with your `GH_PAT`.
 
+## How the form My customizations works
+
+`.github/workflows/my-customizations.yml` exists only in your fork, so a sync with upstream does not conflict with it. It is written by `scripts/form.py` at the end of each run, and by the workflow **Refresh form** when a sync changes the list. Both read what is installed from the branch.
+
+`form_state` says what was installed when the form was written. It has a single value, so GitHub refuses a form from an old browser tab, and a run stops if the branch was changed in another way since.
+
 ## Development
+
+`scripts/make_workflow.py` generates `customize.yml` and `refresh-form.yml` from `catalog.json`. Run it after changing the catalog; `--check` fails if a workflow is out of date. Set `BUILDER_REPO` to generate them for a test copy of this repository.
 
 `python3 tests/test_selection.py` checks the form and migration logic in under a second. `tests/test_resolve.sh` checks patch resolution and needs a scratch checkout.
 
