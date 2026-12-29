@@ -60,7 +60,7 @@ jobs:
     name: Resolve and publish patches
     runs-on: ubuntu-latest
     env:
-      BUILDER_REPO: loopandlearn/customization-builder
+      BUILDER_REPO: org-bjorkert/customization-builder-lab
       BUILDER_REF: main
       PATCH_REPO: loopandlearn/customization
       PATCH_REF: main
