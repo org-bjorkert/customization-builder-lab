@@ -168,6 +168,14 @@ class Compose(unittest.TestCase):
         self.write(strip_lnl.BUILD_FILES[0], CALL + "  xdrip_cgm\n")
         self.form_stops("xdrip_cgm", {"form_state": "any"})
 
+    def test_names_from_the_branch_are_checked(self):
+        for name in ("x:\n        default: true", "a b", ""):
+            self.install(name)
+            with self.assertRaises(selection.Stop):
+                self.form()
+        with self.assertRaises(ValueError):
+            make_workflow.render_form(CATALOG, [], "0", "me/LoopWorkspace", "${{ secrets.X }}")
+
     def test_removed_from_catalog(self):
         self.install("gone", "no_auth")
         inputs, text = self.form()

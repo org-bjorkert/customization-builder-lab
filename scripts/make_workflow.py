@@ -303,7 +303,7 @@ jobs:
 def quoted(text):
     """A YAML string that GitHub reads as plain text."""
     if "${{" in text:
-        raise SystemExit(f"cannot be used in a workflow file: {text}")
+        raise ValueError(f"cannot be used in a workflow file: {text}")
     return json.dumps(text)
 
 
@@ -314,7 +314,7 @@ def menu(catalog, installed=()):
         titles.setdefault(name, f"{name} (no longer available, untick to go on)")
     for name, title in titles.items():
         if name in RESERVED:
-            raise SystemExit(f"customization name '{name}' collides with a form input")
+            raise ValueError(f"customization name '{name}' collides with a form input")
         lines.append(f"      {name}:")
         lines.append("        type: boolean")
         lines.append("        required: false")
@@ -328,7 +328,7 @@ def fill(text, **values):
         text = text.replace(f"@@{key}@@", value)
     inputs = len(re.findall(r"^      \w+:$", text.split("\npermissions:")[0], re.M))
     if inputs > MAX_INPUTS:
-        raise SystemExit(f"{inputs} form inputs, GitHub allows {MAX_INPUTS}")
+        raise ValueError(f"{inputs} form inputs, GitHub allows {MAX_INPUTS}")
     return text
 
 

@@ -24,6 +24,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import sys
 
 import strip_lnl
@@ -79,6 +80,9 @@ def current(catalog, target, repo, branch):
     found, problems = old_commands(target, catalog)
     check_commands(found, problems)
     names = set(installed(target)).union(*found.values())
+    odd = [n for n in names if not re.fullmatch(r"[A-Za-z0-9_]+", str(n))]
+    if odd:
+        raise Stop("lnl-customizations.json has names that are not customizations. Restore the file and run again.")
     known = [e["name"] for e in catalog["customizations"]]
     names = [n for n in known if n in names] + sorted(names - set(known))
     files = sorted(os.path.basename(p) for p in glob.glob(os.path.join(target, "patches", "lnl-*")))

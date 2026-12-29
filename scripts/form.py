@@ -93,7 +93,7 @@ def main(argv):
                 update(repo, json.load(fh), argv[1])
     except selection.Stop as exc:
         print("::notice::The form My customizations was not updated. " + str(exc).replace("\n", "%0A"))
-    except RuntimeError as exc:
+    except (RuntimeError, ValueError) as exc:
         text = "The form My customizations could not be updated, so its boxes may be old."
         print(f"::warning::{text} {exc}")
         selection.report(f"> {text}")
